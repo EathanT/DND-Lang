@@ -1,0 +1,3 @@
+/*
+main should demo
+ */
