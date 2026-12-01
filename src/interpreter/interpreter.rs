@@ -15,6 +15,11 @@ pub enum Error {
     Overflow,
     InvalidDice(DiceNotation),
     CreatureFile { path: String, reason: String },
+
+    InvalidCommand {
+        line: usize,
+        reason: String,
+    },
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -106,6 +111,145 @@ pub enum Dndi {
 }
 
 impl Dndi {
+    // Interpret DND Lang source code directly
+    // Each line is treated as an individual command
+    // Commands are split by whitespace and executed immediately
+    // Then Lines beginning with # are comments
+    // Pretty Lowkey version of a parser, might want to seperate this if this
+    // program every gets to advanced
+
+    pub fn interpret_source(&mut self, source: &str) -> Result<()> {
+        for (line_index, raw_line) in source.lines().enumerate() {
+            let line_number = line_index + 1;
+
+            // Remove comments
+            let line = raw_line
+                .split('#')
+                .next()
+                .unwrap_or("")
+                .trim();
+
+            // Ignore blank lines
+            if line.is_empty() {
+                continue;
+            }
+
+            // Split the command into tokens
+            let tokens: Vec<&str> = line.split_whitespace().collect();
+
+            // Interpret the command
+            let command = match tokens.as_slice() {
+
+                // creature create NAME FILE
+                ["creature", "create", name, file] => {
+                    Dndp::CreatureCreate {
+                        name: (*name).to_string(),
+                        file: (*file).to_string(),
+                    }
+                }
+
+                // creature destroy NAME
+                ["creature", "destroy", name] => {
+                    Dndp::CreatureDestroy {
+                        name: (*name).to_string(),
+                    }
+                }
+
+                // creature hurt SOURCE TARGET AMOUNT
+                ["creature", "hurt", source, target, amount] => {
+                    let amount = amount.parse::<i64>().map_err(|_| {
+                        Error::InvalidCommand {
+                            line: line_number,
+                            reason: format!(
+                                "Expected integer damage amount, found '{}'",
+                                amount
+                            ),
+                        }
+                    })?;
+
+                    Dndp::CreatureHurt {
+                        source: (*source).to_string(),
+                        target: (*target).to_string(),
+                        amount: IntExpr::Literal(amount),
+                    }
+                }
+
+                // creature heal SOURCE TARGET AMOUNT
+                ["creature", "heal", source, target, amount] => {
+                    let amount = amount.parse::<i64>().map_err(|_| {
+                        Error::InvalidCommand {
+                            line: line_number,
+                            reason: format!(
+                                "Expected integer healing amount, found '{}'",
+                                amount
+                            ),
+                        }
+                    })?;
+
+                    Dndp::CreatureHeal {
+                        source: (*source).to_string(),
+                        target: (*target).to_string(),
+                        amount: IntExpr::Literal(amount),
+                    }
+                }
+
+                // init add NAME
+                ["init", "add", name] => {
+                    Dndp::InitAdd {
+                        name: (*name).to_string(),
+                        roll: None,
+                    }
+                }
+
+                // init add NAME ROLL
+                ["init", "add", name, roll] => {
+                    let roll = roll.parse::<u32>().map_err(|_| {
+                        Error::InvalidCommand {
+                            line: line_number,
+                            reason: format!(
+                                "Expected integer initiative roll, found '{}'",
+                                roll
+                            ),
+                        }
+                    })?;
+
+                    Dndp::InitAdd {
+                        name: (*name).to_string(),
+                        roll: Some(roll),
+                    }
+                }
+
+                // init remove NAME
+                ["init", "remove", name] => {
+                    Dndp::InitRemove {
+                        name: (*name).to_string(),
+                    }
+                }
+
+                // init step
+                ["init", "step"] => {
+                    Dndp::InitStep
+                }
+
+                // Invalid command
+                _ => {
+                    return Err(Error::InvalidCommand {
+                        line: line_number,
+                        reason: format!(
+                            "Unknown or malformed command: '{}'",
+                            line
+                        ),
+                    });
+                }
+            };
+
+            // Immediately execute the constructed instruction.
+            self.interpret(&command)?;
+        }
+
+        Ok(())
+    }
+    
     pub fn new() -> Self {
         Self::with_rng(StdRng::from_entropy())
     }
@@ -502,5 +646,63 @@ mod tests {
             modifier: Box::new(IntExpr::Sub(Box::new(lit(4)), Box::new(lit(1)))),
         };
         assert_eq!(roll(&mut rng, &dice).unwrap(), 6);
+    }
+
+    #[test]
+    fn source_interpreter_executes_commands() {
+        let mut s: Dndi = state_with(&["hero", "goblin"]);
+
+        let program = "
+            # Setup initiative
+            init add hero 20
+            init add goblin 10
+
+            # Start combat
+            init step
+
+            # Damage goblin
+            creature hurt hero goblin 4
+
+            # Heal hero
+            creature heal hero hero 2
+        ";
+
+        s.interpret_source(program).unwrap();
+
+        assert_eq!(init(&s).current(), Some("hero"));
+        assert_eq!(creatures(&mut s)["goblin"].hp, 6);
+        assert_eq!(creatures(&mut s)["hero"].hp, 12);
+    }
+
+    #[test]
+    fn source_interpreter_reports_invalid_commands() {
+        let mut s: Dndi = state_with(&["hero"]);
+
+        let result = s.interpret_source(
+            "init add hero invalid"
+        );
+
+        assert!(matches!(
+            result,
+            Err(Error::InvalidCommand { line: 1, .. })
+        ));
+    }
+
+    #[test]
+    fn source_interpreter_ignores_comments_and_blank_lines() {
+        let mut s: Dndi = state_with(&["hero"]);
+
+        let program = "
+            # This is a comment
+
+            init add hero 15
+
+            # Another comment
+            init step
+        ";
+
+        s.interpret_source(program).unwrap();
+
+        assert_eq!(init(&s).current(), Some("hero"));
     }
 }

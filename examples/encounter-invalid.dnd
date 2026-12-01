@@ -1,0 +1,26 @@
+# DND Lang - Basic Encounter
+
+# Create creatures
+creature create Hero examples/hero.stats
+creature create Goblin examples/goblin.stats
+
+# Set initiative
+
+# banana is not a value so it should trow an error
+init add Hero banana
+init add Goblin 12
+
+# Start combat - Hero's turn
+init step
+
+# Hero attacks Goblin for 7 damage
+creature hurt Hero Goblin 7
+
+# Goblin's turn
+init step
+
+# Goblin attacks Hero for 4 damage
+creature hurt Goblin Hero 4
+
+# Advance to Hero
+init step

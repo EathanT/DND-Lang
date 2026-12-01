@@ -15,8 +15,26 @@ The program state is currently formalized as the state of the creature_tracker (
 - init_step()
 - roll_run(IntExpr, IntExpr, dndp)
 
+The interpreter also supports a surface syntax for executing commands directly from source code:
+
+- creature create NAME FILE
+- creature destroy NAME
+- creature hurt SOURCE TARGET AMOUNT
+- creature heal SOURCE TARGET AMOUNT
+- init add NAME
+- init add NAME ROLL
+- init remove NAME
+- init step
+
+# Source Interpretation
+
+The interpreter can now accept DND Lang source code directly. It processes the source line by line, splits commands using whitespace, validates the command structure, and executes the corresponding instructions using the existing Dndp interpreter.
+
+Comments beginning with # and blank lines are ignored. Invalid commands produce errors containing the corresponding source line number.
+
 # Next steps
-The next steps are to test the semantics via the interpreter, and ensure that they actually work as intended.
+
+The next steps are to continue expanding the interpreter's source syntax, including dice expressions, and test the semantics to ensure that they work as intended.
 
 We also need to add a layer of syntactic sugar on top of dndp (see BF HW1 for an example).
 
@@ -25,6 +43,6 @@ TODO: define the syntactic sugar DNDPS on top of DNDP, and the interpreter for t
 # DNDP interpreter pipeline
 "creature create Karlach tiefling\ninit add Karlach"
 
-The lexer breaks the program apart by \n to make commands, then by whitespace to make sense of those commands (on top of additional verification to ensure that all words are legal)
+The source interpreter breaks the program apart by newline to make commands, then by whitespace to interpret the individual commands. It performs additional verification to ensure that commands are valid before executing them.
 
-The "interpreter" will also handle lexing, as RandProg does.
+The interpreter handles source interpretation directly, as RandProg does, without requiring a separate lexer or parser.
