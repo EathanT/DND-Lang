@@ -32,6 +32,8 @@ fn main() {
     match interpreter.interpret_source(&source) {
         Ok(()) => {
             println!("Program executed successfully!");
+
+            println!("{}", interpreter.format_state());
         }
         Err(error) => {
             eprintln!("Interpreter error: {:?}", error);

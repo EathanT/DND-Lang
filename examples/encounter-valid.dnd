@@ -1,4 +1,4 @@
-# DND Lang - Basic Encounter
+# DND Lang - Advanced Encounter
 
 # Create creatures
 creature create Hero examples/hero.stats
@@ -8,17 +8,28 @@ creature create Goblin examples/goblin.stats
 init add Hero 18
 init add Goblin 12
 
-# Start combat - Hero's turn
+# Begin combat
 init step
 
-# Hero attacks Goblin for 7 damage
-creature hurt Hero Goblin 7
+# Show initial game state
+display
+
+# Hero attacks Goblin
+creature hurt Hero Goblin 2d6+3
+
+display
 
 # Goblin's turn
 init step
 
-# Goblin attacks Hero for 4 damage
-creature hurt Goblin Hero 4
+# Goblin attacks Hero
+creature hurt Goblin Hero 1d6+2
 
-# Advance to Hero
+# Hero's turn
 init step
+
+# Hero heals
+creature heal Hero Hero 1d8+2
+
+# Final game state
+display

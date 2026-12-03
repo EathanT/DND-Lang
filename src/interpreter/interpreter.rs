@@ -137,6 +137,12 @@ impl Dndi {
             // Split the command into tokens
             let tokens: Vec<&str> = line.split_whitespace().collect();
 
+            // Display is handled directly because it doesn't modify game state
+            if tokens.as_slice() == ["display"] {
+                println!("{}", self.format_state());
+                continue;
+            }
+
             // Interpret the command
             let command = match tokens.as_slice() {
 
@@ -156,40 +162,36 @@ impl Dndi {
                 }
 
                 // creature hurt SOURCE TARGET AMOUNT
+                // uses parse_amount
                 ["creature", "hurt", source, target, amount] => {
-                    let amount = amount.parse::<i64>().map_err(|_| {
+                    let amount = parse_amount(amount).map_err(|reason| {
                         Error::InvalidCommand {
                             line: line_number,
-                            reason: format!(
-                                "Expected integer damage amount, found '{}'",
-                                amount
-                            ),
+                            reason,
                         }
                     })?;
 
                     Dndp::CreatureHurt {
                         source: (*source).to_string(),
                         target: (*target).to_string(),
-                        amount: IntExpr::Literal(amount),
+                        amount,
                     }
                 }
 
                 // creature heal SOURCE TARGET AMOUNT
+                // uses parse_amount
                 ["creature", "heal", source, target, amount] => {
-                    let amount = amount.parse::<i64>().map_err(|_| {
+                    let amount = parse_amount(amount).map_err(|reason| {
                         Error::InvalidCommand {
                             line: line_number,
-                            reason: format!(
-                                "Expected integer healing amount, found '{}'",
-                                amount
-                            ),
+                            reason,
                         }
                     })?;
 
                     Dndp::CreatureHeal {
                         source: (*source).to_string(),
                         target: (*target).to_string(),
-                        amount: IntExpr::Literal(amount),
+                        amount,
                     }
                 }
 
@@ -265,6 +267,109 @@ impl Dndi {
             rng_source,
             init_tracker: InitTracker::default(),
         }
+    }
+
+    // format the game state for display : ) 
+    pub fn format_state(&self) -> String {
+        let Dndi::Interpreter {
+            creature_tracker,
+            init_tracker,
+            ..
+        } = self;
+
+        let mut output = String::new();
+
+        output.push_str("================================\n");
+        output.push_str("       DND LANG GAME STATE\n");
+        output.push_str("================================\n\n");
+
+        // Display creatures in alpha(beta)betical order
+        output.push_str("CREATURES\n\n");
+
+        let mut names: Vec<&String> = creature_tracker.keys().collect();
+        names.sort();
+
+        if names.is_empty() {
+            output.push_str("  No creatures created.\n");
+        }
+
+        for name in names {
+            let creature = &creature_tracker[name];
+
+            let status = if creature.hp <= 0 {
+                " [DEFEATED]"
+            } else {
+                ""
+            };
+
+            output.push_str(&format!(
+                "  {}{}\n",
+                creature.name,
+                status
+            ));
+
+            output.push_str(&format!(
+                "    HP:  {}\n",
+                creature.hp
+            ));
+
+            output.push_str(&format!(
+                "    DEX: {} ({:+})\n",
+                creature.dex,
+                creature.modifiers.dex
+            ));
+
+            output.push_str(&format!(
+                "    STR: {} ({:+})\n",
+                creature.str_,
+                creature.modifiers.str_
+            ));
+
+            output.push_str(&format!(
+                "    INT: {} ({:+})\n",
+                creature.int,
+                creature.modifiers.int
+            ));
+
+            output.push_str(&format!(
+                "    WIS: {} ({:+})\n",
+                creature.wis,
+                creature.modifiers.wis
+            ));
+
+            output.push_str(&format!(
+                "    CON: {} ({:+})\n\n",
+                creature.con,
+                creature.modifiers.con
+            ));
+        }
+
+        // Display init
+        output.push_str("INITIATIVE\n\n");
+
+        if init_tracker.initiative.is_empty() {
+            output.push_str("  Initiative is empty.\n");
+        }
+
+        for (index, entry) in init_tracker.initiative.iter().enumerate() {
+            let marker = if init_tracker.turn == Some(index) {
+                " <-- CURRENT TURN"
+            } else {
+                ""
+            };
+
+            output.push_str(&format!(
+                "  {}. {} ({}){}\n",
+                index + 1,
+                entry.name,
+                entry.roll,
+                marker
+            ));
+        }
+
+        output.push_str("\n=========================:)=======\n");
+
+        output
     }
 
     pub fn interpret(&mut self, prog: &Dndp) -> Result<()> {
@@ -400,6 +505,80 @@ impl Dndi {
 }
 
 // ---- helpers ---------------------------------------------------------
+
+// Parsin' and dice express type shi
+// examps:
+// 5
+// 2d6
+// d20
+// 2d6+3
+// 1d8-2
+
+fn parse_amount(token: &str) -> std::result::Result<IntExpr, String> {
+    // Check if its an int
+    if let Ok(value) = token.parse::<i64>() {
+        return Ok(IntExpr::Literal(value));
+    }
+
+    // Find the D seperating parts
+    let d_index = token
+        .find('d')
+        .or_else(|| token.find('D'))
+        .ok_or_else(|| format!("Invalid damage expression: {}", token))?;
+
+    let count_text = &token[..d_index];
+    let dice_text = &token[d_index + 1..];
+
+    // A missing count means one die
+    let count = if count_text.is_empty() {
+        1
+    } else {
+        count_text
+            .parse::<i64>()
+            .map_err(|_| format!("Invalid dice count: {}", count_text))?
+    };
+
+    if count < 0 {
+        return Err("Dice count cannot be negative".to_string());
+    }
+
+    // Check if theres a modi
+    let modifier_index = dice_text
+        .char_indices()
+        .find(|(index, ch)| {
+            *index > 0 && (*ch == '+' || *ch == '-')
+        })
+        .map(|(index, _)| index);
+
+    let (sides_text, modifier) = match modifier_index {
+        Some(index) => {
+            let sides = &dice_text[..index];
+            let modifier_text = &dice_text[index..];
+
+            let modifier = modifier_text
+                .parse::<i64>()
+                .map_err(|_| format!("Invalid dice modifier: {}", modifier_text))?;
+
+            (sides, modifier)
+        }
+        None => (dice_text, 0),
+    };
+
+    let sides = sides_text
+        .parse::<i64>()
+        .map_err(|_| format!("Invalid dice sides: {}", sides_text))?;
+
+    if sides < 1 {
+        return Err("Dice must have at least one side".to_string());
+    }
+
+    Ok(IntExpr::Roll(DiceNotation::literal(
+        count,
+        sides,
+        modifier,
+    )))
+}
+
 
 fn require(creatures: &HashMap<String, Creature>, name: &str) -> Result<()> {
     if creatures.contains_key(name) {
@@ -704,5 +883,62 @@ mod tests {
         s.interpret_source(program).unwrap();
 
         assert_eq!(init(&s).current(), Some("hero"));
+    }
+
+    #[test]
+    fn source_interpreter_accepts_dice_damage() {
+        let mut s: Dndi = state_with(&["hero", "goblin"]);
+
+        s.interpret_source(
+            "creature hurt hero goblin 2d1+3"
+        ).unwrap();
+
+        // 2 rolls of a 1-sided die + 3 = 5 damage.
+        assert_eq!(creatures(&mut s)["goblin"].hp, 5);
+    }
+
+    #[test]
+    fn source_interpreter_accepts_dice_healing() {
+        let mut s: Dndi = state_with(&["hero", "goblin"]);
+
+        s.interpret_source(
+            "creature heal hero hero d1+2"
+        ).unwrap();
+
+        // One roll of a 1-sided die + 2 = 3 healing.
+        assert_eq!(creatures(&mut s)["hero"].hp, 13);
+    }
+
+    #[test]
+    fn source_interpreter_rejects_invalid_dice() {
+        let mut s: Dndi = state_with(&["hero", "goblin"]);
+
+        let result = s.interpret_source(
+            "creature hurt hero goblin 2d0+3"
+        );
+
+        assert!(matches!(
+            result,
+            Err(Error::InvalidCommand { line: 1, .. })
+        ));
+    }
+
+    #[test]
+    fn state_display_contains_creatures_and_initiative() {
+        let mut s: Dndi = state_with(&["hero", "goblin"]);
+
+        init_add(&mut s, "hero", Some(20));
+        init_add(&mut s, "goblin", Some(10));
+
+        s.interpret(&Dndp::InitStep).unwrap();
+
+        let output = s.format_state();
+
+        assert!(output.contains("hero"));
+        assert!(output.contains("goblin"));
+        assert!(output.contains("HP:"));
+        assert!(output.contains("INITIATIVE"));
+        assert!(output.contains("CURRENT TURN"));
+        assert!(output.contains("(20)"));
     }
 }
