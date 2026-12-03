@@ -1,0 +1,7 @@
+# start of turn, remove everyone from initiative
+init remove goblin
+init remove assistant1 # is goblin health odd
+init remove assistant2 # 
+init remove assistant3 # scratchpad
+
+creature program hero

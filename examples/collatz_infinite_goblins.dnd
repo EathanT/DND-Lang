@@ -1,0 +1,13 @@
+# this program checks the collatz conjecture, and runs "infinitely" if it is true
+
+# create our indominatable hero
+creature create hero "hero.stats"
+
+# our hapless assistant1
+creature create assistant1 "hero.stats"
+creature edit assistant1 hp 1
+
+# write a program for the hero which stabs a goblin for half of its health if the health is even
+# otherwise, edit the goblin's max health to 3x its current health + 1 and heal it
+
+# hero turn, remove everyone else from initiative 
