@@ -309,8 +309,9 @@ impl Dndi {
             ));
 
             output.push_str(&format!(
-                "    HP:  {}\n",
-                creature.hp
+                "    HP:  {}/{}\n",
+                creature.hp,
+                creature.max_hp
             ));
 
             output.push_str(&format!(
@@ -423,7 +424,8 @@ impl Dndi {
                 require(creature_tracker, target)?;
                 let n: i64 = eval(rng_source, amount)?;
                 let c: &mut Creature = creature_tracker.get_mut(target).expect("checked above");
-                c.hp = c.hp.checked_add(n).ok_or(Error::Overflow)?;
+                let new_hp = c.hp.checked_add(n).ok_or(Error::Overflow)?;
+                c.hp = new_hp.min(c.max_hp);
                 Ok(())
             }
 
@@ -658,7 +660,10 @@ fn load_creature(name: &str, path: &str) -> Result<Creature> {
             .parse()
             .map_err(|_| fail(format!("line {}: bad number {:?}", i + 1, value.trim())))?;
         match key.trim().to_lowercase().as_str() {
-            "hp" => c.hp = value,
+            "hp" => {
+                c.hp = value;
+                c.max_hp = value;
+            },
             "dex" => c.dex = value,
             "str" => c.str_ = value,
             "int" => c.int = value,
@@ -831,6 +836,9 @@ mod tests {
     fn source_interpreter_executes_commands() {
         let mut s: Dndi = state_with(&["hero", "goblin"]);
 
+        // Give Hero enough maximum HP to receive healing
+        creatures(&mut s).get_mut("hero").unwrap().max_hp = 30;
+
         let program = "
             # Setup initiative
             init add hero 20
@@ -901,6 +909,9 @@ mod tests {
     fn source_interpreter_accepts_dice_healing() {
         let mut s: Dndi = state_with(&["hero", "goblin"]);
 
+        // Give Hero enough maximum HP to actually receive  dat healing
+        creatures(&mut s).get_mut("hero").unwrap().max_hp = 30;
+
         s.interpret_source(
             "creature heal hero hero d1+2"
         ).unwrap();
@@ -940,5 +951,21 @@ mod tests {
         assert!(output.contains("INITIATIVE"));
         assert!(output.contains("CURRENT TURN"));
         assert!(output.contains("(20)"));
+    }
+
+    #[test]
+    fn healing_cannot_exceed_max_hp() {
+        let mut s: Dndi = state_with(&["hero"]);
+
+        creatures(&mut s).get_mut("hero").unwrap().hp = 28;
+
+        s.interpret(&Dndp::CreatureHeal {
+            source: "hero".into(),
+            target: "hero".into(),
+            amount: IntExpr::Literal(10),
+        }).unwrap();
+
+        assert_eq!(creatures(&mut s)["hero"].hp, 10);
+        assert_eq!(creatures(&mut s)["hero"].max_hp, 10);
     }
 }

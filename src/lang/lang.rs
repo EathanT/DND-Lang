@@ -40,6 +40,7 @@ pub struct Modifiers {
 pub struct Creature {
     pub name: String,
     pub hp: i64,
+    pub max_hp: i64,
     pub dex: i64,
     pub str_: i64,
     pub int: i64,
@@ -56,6 +57,7 @@ impl Creature {
         Creature {
             name: name.to_string(),
             hp,
+            max_hp: hp,
             dex: 10,
             str_: 10,
             int: 10,

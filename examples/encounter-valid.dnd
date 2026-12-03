@@ -31,5 +31,3 @@ init step
 # Hero heals
 creature heal Hero Hero 1d8+2
 
-# Final game state
-display
