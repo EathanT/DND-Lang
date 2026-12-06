@@ -1,2 +1,0 @@
-run "creature hurt hero assistant1 assistant1.hp-1" if assistant3.hp clear 2 else "creature heal hero assistant1 2-assistant1.hp"
-

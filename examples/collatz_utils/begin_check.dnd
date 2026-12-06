@@ -1,0 +1,7 @@
+# copy the goblin's health onto the scratchpad, then hand over to assistant3
+creature edit assistant3 hp goblin.hp
+creature edit assistant2 hp 1
+init remove hero
+init add assistant3 10
+init step
+

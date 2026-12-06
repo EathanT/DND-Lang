@@ -1,0 +1,8 @@
+# the hero stabs the goblin for half its health. assistant2 started at 1 and
+# gained 1 per 2 taken off the scratchpad, which stopped at 2, so it now
+# holds exactly n / 2.
+creature hurt hero goblin assistant2.hp
+init remove assistant3
+init add hero 10
+init step
+

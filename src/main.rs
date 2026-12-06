@@ -10,14 +10,22 @@ use std::fs;
 use std::process;
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
+    let mut debug = false;
+    let mut paths: Vec<String> = Vec::new();
 
-    if args.len() != 2 {
-        eprintln!("Usage: cargo run -- <program.dnd>");
+    for arg in env::args().skip(1) {
+        match arg.as_str() {
+            "--debug" | "-d" => debug = true,
+            _ => paths.push(arg),
+        }
+    }
+
+    if paths.len() != 1 {
+        eprintln!("Usage: cargo run -- [--debug] <program.dnd>");
         process::exit(1);
     }
 
-    let filename = &args[1];
+    let filename = &paths[0];
 
     let source = match fs::read_to_string(filename) {
         Ok(source) => source,
@@ -27,16 +35,20 @@ fn main() {
         }
     };
 
-    let mut interpreter = Dndi::new();
+    let mut interpreter = Dndi::new(debug);
 
-    match interpreter.interpret_source(&source) {
-        Ok(()) => {
+    let result = interpreter
+        .interpret_source(&source)
+        .and_then(|()| interpreter.format_state());
+
+    match result {
+        Ok(state) => {
             println!("Program executed successfully!");
 
-            println!("{}", interpreter.format_state());
+            println!("{}", state);
         }
         Err(error) => {
-            eprintln!("Interpreter error: {:?}", error);
+            eprintln!("Interpreter error: {}", error);
             process::exit(1);
         }
     }

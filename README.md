@@ -46,3 +46,6 @@ TODO: define the syntactic sugar DNDPS on top of DNDP, and the interpreter for t
 The source interpreter breaks the program apart by newline to make commands, then by whitespace to interpret the individual commands. It performs additional verification to ensure that commands are valid before executing them.
 
 The interpreter handles source interpretation directly, as RandProg does, without requiring a separate lexer or parser.
+
+# Haha funny collatz conjecture
+Since all the creatures can just be viewed as variables, and roll_run lets you set up infinite branches, you can just give your hero agency and have it iterate through a program that simulates the collatz conjecture.

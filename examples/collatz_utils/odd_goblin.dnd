@@ -1,6 +1,0 @@
-# a program which sets a hapless assistant's health to 1 if the goblin's health is odd
-# otherwise, the assistant's health will be 2
-
-creature edit assistant3 hp goblin.hp
-
-run "creature hurt hero assistant3 2\ninit step" if assistant3.hp clear 3 else "collatz_utils/assistant1_odd_update.dnd"

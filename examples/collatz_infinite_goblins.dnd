@@ -1,13 +1,24 @@
-# this program checks the collatz conjecture, and runs "infinitely" if it is true
+# Checks the Collatz conjecture for goblin 1, 2, 3, ... and runs "infinitely"
+# if it holds. Initiative holds exactly one creature at a time; whichever
+# creature is in it supplies the program that the next `init step` runs.
 
-# create our indominatable hero
-creature create hero "hero.stats"
+creature create hero "examples/hero.stats"
+creature create goblin "examples/goblin.stats"
+creature create assistant2 "examples/hero.stats"       # half-counter: starts at 1, +1 per 2 taken off the scratchpad
+creature create assistant3 "examples/hero.stats"       # scratchpad for the odd / even check
+creature create assistant4 "examples/hero.stats"       # counts goblins killed; holds the next n
+creature create assistant5 "examples/hero.stats"       # display timer
 
-# our hapless assistant1
-creature create assistant1 "hero.stats"
-creature edit assistant1 hp 1
+creature edit assistant4 max_hp 9223372036854775807
+creature edit assistant4 hp 1
+creature edit assistant5 max_hp 101           # starts at 1, so this fires every (max_hp - 1) = 100 goblins
+creature edit assistant5 hp 1
+creature edit goblin hp assistant4.hp
+creature edit goblin max_hp assistant4.hp
 
-# write a program for the hero which stabs a goblin for half of its health if the health is even
-# otherwise, edit the goblin's max health to 3x its current health + 1 and heal it
+creature program hero "examples/collatz_utils/hero_plan.dnd"
+creature program assistant3 "examples/collatz_utils/halving_loop.dnd"
 
-# hero turn, remove everyone else from initiative 
+init add hero 10
+init step
+

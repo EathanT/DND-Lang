@@ -1,0 +1,2 @@
+run "examples/collatz_utils/even_step.dnd" if assistant3.hp clear 2 else "examples/collatz_utils/odd_step.dnd"
+

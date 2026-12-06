@@ -1,0 +1,4 @@
+# assistant3's program: take 2 off the scratchpad while it is 3 or more,
+# so it never goes below 1 and never dies
+run "examples/collatz_utils/take_two.dnd" if assistant3.hp clear 3 else "examples/collatz_utils/parity_result.dnd"
+

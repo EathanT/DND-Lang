@@ -1,0 +1,4 @@
+creature hurt hero assistant3 2
+creature edit assistant2 hp assistant2.hp + 1
+init step
+

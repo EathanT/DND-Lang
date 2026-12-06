@@ -1,7 +1,3 @@
-# start of turn, remove everyone from initiative
-init remove goblin
-init remove assistant1 # is goblin health odd
-init remove assistant2 # 
-init remove assistant3 # scratchpad
+# hero's turn: has the goblin reached 1?
+run "examples/collatz_utils/begin_check.dnd" if goblin.hp clear 2 else "examples/collatz_utils/goblin_done.dnd"
 
-creature program hero
