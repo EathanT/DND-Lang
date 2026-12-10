@@ -1,0 +1,9 @@
+# the next goblin arrives
+creature destroy goblin
+creature create goblin "examples/goblin.stats"
+creature edit goblin hp assistant4.hp
+creature edit goblin max_hp assistant4.hp
+# display timer full? then reset it to 1 and show the state
+run "examples/collatz_utils/show_state.dnd" if assistant5.hp clear assistant5.max_hp
+init step
+

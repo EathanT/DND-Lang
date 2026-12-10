@@ -1,12 +1,9 @@
-# goblin is at 1: the hero kills it, counts the kill, and the next goblin arrives
+# goblin is at 1: the hero kills it and counts the kill
 creature hurt hero goblin 1
 creature heal hero assistant4 1
 creature heal hero assistant5 1
-creature destroy goblin
-creature create goblin "examples/goblin.stats"
-creature edit goblin hp assistant4.hp
-creature edit goblin max_hp assistant4.hp
-# display timer full? then reset it to 1 and show the state
-run "examples/collatz_utils/show_state.dnd" if assistant5.hp clear assistant5.max_hp
-init step
+# Carry on only while assistant4 is below its max health (max >= hp + 1).
+# When it is full there is no else branch and no `init step`, so the chain of
+# steps ends here and the program terminates.
+run "examples/collatz_utils/next_goblin.dnd" if assistant4.max_hp clear assistant4.hp + 1
 

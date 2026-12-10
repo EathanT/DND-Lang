@@ -9,7 +9,7 @@ creature create assistant3 "examples/hero.stats"       # scratchpad for the odd 
 creature create assistant4 "examples/hero.stats"       # counts goblins killed; holds the next n
 creature create assistant5 "examples/hero.stats"       # display timer
 
-creature edit assistant4 max_hp 9223372036854775807
+creature edit assistant4 max_hp 101 #9223372036854775807
 creature edit assistant4 hp 1
 creature edit assistant5 max_hp 101           # starts at 1, so this fires every (max_hp - 1) = 100 goblins
 creature edit assistant5 hp 1
